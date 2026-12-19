@@ -1,5 +1,5 @@
 class Forgetmenot < Formula
-  desc "Remember notes and recall them by meaning, offline"
+  desc "Save short notes and find them by meaning, offline"
   homepage "https://github.com/virtualplain/forgetmenot"
   version "0.3.1"
   license any_of: ["MIT", "Apache-2.0"]
