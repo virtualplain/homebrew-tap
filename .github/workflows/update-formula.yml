@@ -3,8 +3,13 @@ name: Update formula
 on:
   workflow_dispatch:
     inputs:
+      formula:
+        description: Formula to update
+        type: choice
+        options: [all, forgetmenot, pplz]
+        default: all
       version:
-        description: Release to use, for example 0.2.0. Leave empty for the latest release.
+        description: Optional version such as 0.1.0 for a single formula. Leave blank for latest.
         type: string
   schedule:
     - cron: "17 */6 * * *"
@@ -18,39 +23,46 @@ permissions:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-      INPUT_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v6
-      - name: Find the version
-        id: version
-        run: |
-          if [ -n "$INPUT_VERSION" ]; then
-            version="$INPUT_VERSION"
-          else
-            tag="$(gh api repos/virtualplain/forgetmenot/releases/latest --jq .tag_name)"
-            version="${tag#v}"
-          fi
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Expected a version such as 0.2.0" >&2
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Update the formula
+      - name: Update selected formulae
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: python3 .github/scripts/update_formula.py "$RELEASE_VERSION"
-      - name: Commit and push
-        env:
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          FORMULA: ${{ inputs.formula || 'all' }}
+          VERSION: ${{ inputs.version }}
         run: |
-          if git diff --quiet; then
-            echo "The formula is already at $RELEASE_VERSION."
-            exit 0
-          fi
+          set -euo pipefail
+          case "$FORMULA" in
+            all)
+              if [[ -n "$VERSION" ]]; then
+                echo "::error::Select a single formula to specify a version."
+                exit 1
+              fi
+              names=(forgetmenot pplz)
+              ;;
+            forgetmenot|pplz) names=("$FORMULA") ;;
+            *) exit 1 ;;
+          esac
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "forgetmenot $RELEASE_VERSION"
-          git push
+          failed=0
+          for name in "${names[@]}"; do
+            if ! version=$(python3 .github/scripts/update_formula.py "$name" "$VERSION"); then
+              echo "::error::Could not update $name"
+              failed=1
+              continue
+            fi
+            file="Formula/$name.rb"
+            if git diff --quiet -- "$file"; then
+              echo "$name is already at $version."
+            else
+              git commit -m "$name $version" -- "$file"
+            fi
+          done
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            git push
+          fi
+          exit "$failed"

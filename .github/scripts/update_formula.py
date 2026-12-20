@@ -1,53 +1,57 @@
 #!/usr/bin/env python3
-"""Set the version and checksums in Formula/forgetmenot.rb from a release.
-
-usage: update_formula.py <version>
-"""
+"""Update one Homebrew formula from a published GitHub release."""
+import argparse
+import json
 import re
-import sys
-import urllib.request
+import subprocess
 from pathlib import Path
 
-REPO = "virtualplain/forgetmenot"
-TARGETS = {
-    "on_macos": "aarch64-apple-darwin",
-    "on_linux": "x86_64-unknown-linux-gnu",
-}
-FORMULA = Path(__file__).resolve().parents[2] / "Formula" / "forgetmenot.rb"
+BINARIES = {"forgetmenot": "fmn", "pplz": "pplz"}
+TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
+FORMULAE = Path(__file__).resolve().parents[2] / "Formula"
+VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 
 
-def checksum(version: str, target: str) -> str:
-    url = (
-        f"https://github.com/{REPO}/releases/download/v{version}"
-        f"/fmn-v{version}-{target}.tar.gz.sha256"
-    )
-    with urllib.request.urlopen(url) as response:
-        text = response.read().decode()
-    digest = text.split()[0]
-    if not re.fullmatch(r"[0-9a-f]{64}", digest):
-        sys.exit(f"update_formula: bad checksum in {url}")
-    return digest
-
-
-def main() -> None:
-    if len(sys.argv) != 2 or not re.fullmatch(r"\d+\.\d+\.\d+", sys.argv[1]):
-        sys.exit(__doc__)
-    version = sys.argv[1]
-    text = FORMULA.read_text()
-
-    text, count = re.subn(r'(?m)^(  version ")[^"]*(")', rf"\g<1>{version}\2", text)
+def replace_once(text, pattern, value):
+    updated, count = re.subn(pattern, rf"\g<1>{value}", text, flags=re.M)
     if count != 1:
-        sys.exit("update_formula: version line not found")
+        raise ValueError(f"Expected one formula match for {pattern}, found {count}")
+    return updated
 
-    for block, target in TARGETS.items():
-        digest = checksum(version, target)
-        pattern = rf'(  {block} do\n.*?    sha256 ")[^"]*(")'
-        text, count = re.subn(pattern, rf"\g<1>{digest}\2", text, count=1, flags=re.S)
-        if count != 1:
-            sys.exit(f"update_formula: sha256 not found in {block}")
 
-    FORMULA.write_text(text)
+def update(name, requested):
+    if requested and not re.fullmatch(VERSION, requested):
+        raise ValueError("Expected a version such as 0.1.0")
+    endpoint = f"tags/v{requested}" if requested else "latest"
+    repo = f"virtualplain/{name}"
+    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/{endpoint}"]))
+    tag = release["tag_name"]
+    if release["draft"] or release["prerelease"] or not re.fullmatch(f"v{VERSION}", tag):
+        raise ValueError(f"Expected a stable release, got {tag!r}")
+    version = tag[1:]
+    if requested and version != requested:
+        raise ValueError(f"Expected v{requested}, got {tag}")
+
+    assets = {a["name"]: a.get("digest") for a in release["assets"]}
+    path = FORMULAE / f"{name}.rb"
+    text = replace_once(path.read_text(), r'^(  version ")[^"]+(?="$)', version)
+    for target in TARGETS:
+        filename = f"{BINARIES[name]}-{tag}-{target}.tar.gz"
+        digest = assets.get(filename)
+        if not digest or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise ValueError(f"Missing or invalid SHA-256 for {filename}")
+        url = f"https://github.com/{repo}/releases/download/{tag}/{filename}"
+        template = url.replace(tag, "v#{version}")
+        pattern = rf'^(    url "{re.escape(template)}"\n    sha256 ")[^"]+(?="$)'
+        text = replace_once(text, pattern, digest.removeprefix("sha256:"))
+
+    path.write_text(text)
+    return version
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("formula", choices=BINARIES)
+    parser.add_argument("version", nargs="?", default="")
+    args = parser.parse_args()
+    print(update(args.formula, args.version))
