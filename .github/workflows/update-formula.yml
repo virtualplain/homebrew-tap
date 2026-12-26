@@ -6,7 +6,7 @@ on:
       formula:
         description: Formula to update
         type: choice
-        options: [all, forgetmenot, pplz]
+        options: [all, forgetmenot, pplz, straddle]
         default: all
       version:
         description: Optional version such as 0.1.0 for a single formula. Leave blank for latest.
@@ -40,9 +40,9 @@ jobs:
                 echo "::error::Select a single formula to specify a version."
                 exit 1
               fi
-              names=(forgetmenot pplz)
+              names=(forgetmenot pplz straddle)
               ;;
-            forgetmenot|pplz) names=("$FORMULA") ;;
+            forgetmenot|pplz|straddle) names=("$FORMULA") ;;
             *) exit 1 ;;
           esac
 

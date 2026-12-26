@@ -50,12 +50,23 @@ brew uninstall tcooper-uk/tap/forgetmenot
 brew install virtualplain/tap/forgetmenot
 ```
 
+## Install Straddle
+
+[Straddle](https://virtualplain.cc/straddle/) runs your coding agent in an isolated Linux microVM on your Mac. It needs Apple silicon and macOS 15 or later. There is no Linux build.
+
+```sh
+brew install virtualplain/tap/straddle
+straddle --help
+```
+
+Run `straddle go` in a Git project to start. To update, stop your microVMs, then run `straddle daemon stop` and `brew upgrade straddle`.
+
 ## Get help
 
-Check the installation guide for [pplz](https://github.com/virtualplain/pplz#install) or [Forgetmenot](https://github.com/virtualplain/forgetmenot#install) or [report a problem with the tap](https://github.com/virtualplain/homebrew-tap/issues). Include your operating system, the command you ran and the error message. Remove credentials and private notes before sharing output.
+Check the installation guide for [pplz](https://github.com/virtualplain/pplz#install), [Forgetmenot](https://github.com/virtualplain/forgetmenot#install) or [Straddle](https://github.com/virtualplain/straddle-releases#install), or [report a problem with the tap](https://github.com/virtualplain/homebrew-tap/issues). Include your operating system, the command you ran and the error message. Remove credentials and private notes before sharing output.
 
 ## Maintain the formulae
 
-The [Update formula workflow](https://github.com/virtualplain/homebrew-tap/actions/workflows/update-formula.yml) checks [Forgetmenot](Formula/forgetmenot.rb) and [pplz](Formula/pplz.rb) every six hours. Each formula follows its own latest stable release. If one update fails, the other can still succeed.
+The [Update formula workflow](https://github.com/virtualplain/homebrew-tap/actions/workflows/update-formula.yml) checks [Forgetmenot](Formula/forgetmenot.rb), [pplz](Formula/pplz.rb) and [Straddle](Formula/straddle.rb) every six hours. Each formula follows its own latest stable release. If one update fails, the others can still succeed.
 
 To run it manually on `main`, select `all` or a single formula. Leave the version blank for the latest release. To select a specific release, choose one formula and enter its version without the `v` prefix, such as `0.1.0`. The next scheduled run follows the latest release again.

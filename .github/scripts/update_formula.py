@@ -6,8 +6,13 @@ import re
 import subprocess
 from pathlib import Path
 
-BINARIES = {"forgetmenot": "fmn", "pplz": "pplz"}
-TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
+RUST_TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
+# The repository with the releases, the name at the start of each archive, and the targets.
+PROJECTS = {
+    "forgetmenot": ("forgetmenot", "fmn", RUST_TARGETS),
+    "pplz": ("pplz", "pplz", RUST_TARGETS),
+    "straddle": ("straddle-releases", "straddle", ("macos-arm64",)),
+}
 FORMULAE = Path(__file__).resolve().parents[2] / "Formula"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 
@@ -23,7 +28,8 @@ def update(name, requested):
     if requested and not re.fullmatch(VERSION, requested):
         raise ValueError("Expected a version such as 0.1.0")
     endpoint = f"tags/v{requested}" if requested else "latest"
-    repo = f"virtualplain/{name}"
+    repository, binary, targets = PROJECTS[name]
+    repo = f"virtualplain/{repository}"
     release = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/{endpoint}"]))
     tag = release["tag_name"]
     if release["draft"] or release["prerelease"] or not re.fullmatch(f"v{VERSION}", tag):
@@ -35,8 +41,8 @@ def update(name, requested):
     assets = {a["name"]: a.get("digest") for a in release["assets"]}
     path = FORMULAE / f"{name}.rb"
     text = replace_once(path.read_text(), r'^(  version ")[^"]+(?="$)', version)
-    for target in TARGETS:
-        filename = f"{BINARIES[name]}-{tag}-{target}.tar.gz"
+    for target in targets:
+        filename = f"{binary}-{tag}-{target}.tar.gz"
         digest = assets.get(filename)
         if not digest or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise ValueError(f"Missing or invalid SHA-256 for {filename}")
@@ -51,7 +57,7 @@ def update(name, requested):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("formula", choices=BINARIES)
+    parser.add_argument("formula", choices=PROJECTS)
     parser.add_argument("version", nargs="?", default="")
     args = parser.parse_args()
     print(update(args.formula, args.version))
