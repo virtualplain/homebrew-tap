@@ -1,7 +1,7 @@
 class Straddle < Formula
   desc "Run a coding agent in an isolated Linux microVM"
   homepage "https://virtualplain.cc/straddle/"
-  version "0.3.0"
+  version "0.4.0"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -9,7 +9,7 @@ class Straddle < Formula
 
   on_macos do
     url "https://github.com/virtualplain/straddle-releases/releases/download/v#{version}/straddle-v#{version}-macos-arm64.tar.gz"
-    sha256 "78b1e261b4b28f22c81a9e6f2ef061a227bf4a8c3e48424cfc66239bed4dd908"
+    sha256 "579e91eb8682078ceaa870774ff695ce334ab874845e0609db07b49d7875403d"
   end
 
   def install
