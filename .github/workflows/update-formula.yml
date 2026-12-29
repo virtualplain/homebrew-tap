@@ -20,6 +20,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   update:
@@ -46,8 +47,6 @@ jobs:
             *) exit 1 ;;
           esac
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           failed=0
           for name in "${names[@]}"; do
             if ! version=$(python3 .github/scripts/update_formula.py "$name" "$VERSION"); then
@@ -58,11 +57,9 @@ jobs:
             file="Formula/$name.rb"
             if git diff --quiet -- "$file"; then
               echo "$name is already at $version."
-            else
-              git commit -m "$name $version" -- "$file"
+            elif ! .github/scripts/open_pull_request.sh "$name" "$version"; then
+              echo "::error::Could not open a pull request for $name"
+              failed=1
             fi
           done
-          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
-            git push
-          fi
           exit "$failed"
