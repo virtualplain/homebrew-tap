@@ -69,4 +69,6 @@ Check the installation guide for [pplz](https://github.com/virtualplain/pplz#ins
 
 The [Update formula workflow](https://github.com/virtualplain/homebrew-tap/actions/workflows/update-formula.yml) checks [Forgetmenot](Formula/forgetmenot.rb), [pplz](Formula/pplz.rb) and [Straddle](Formula/straddle.rb) every six hours. Forgetmenot and pplz follow their latest stable GitHub release. Straddle follows [stable.txt](https://virtualplain.cc/straddle/releases/stable.txt), which the install script also reads. If one update fails, the others can still succeed.
 
+For a new version, the workflow opens a pull request. Check the version and the SHA-256, then merge it. If you close it, the workflow doesn’t open it again.
+
 To run it manually on `main`, select `all` or a single formula. Leave the version blank for the latest release. To select a specific release, choose one formula and enter its version without the `v` prefix, such as `0.1.0`. The next scheduled run follows the latest release again.
