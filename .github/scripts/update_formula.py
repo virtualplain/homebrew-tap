@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 import subprocess
+import urllib.request
 from pathlib import Path
 
 RUST_TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
@@ -15,6 +16,8 @@ PROJECTS = {
 }
 # A formula with its own download address. The others download from GitHub.
 DOWNLOADS = {"straddle": "https://virtualplain.cc/straddle/download"}
+# A formula whose newest version is in a file on the website. The others follow the latest GitHub release.
+LATEST = {"straddle": "https://virtualplain.cc/straddle/releases/stable.txt"}
 FORMULAE = Path(__file__).resolve().parents[2] / "Formula"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 
@@ -26,9 +29,22 @@ def replace_once(text, pattern, value):
     return updated
 
 
+def latest(name):
+    """Return the version from the website, or None for a formula that follows GitHub."""
+    if name not in LATEST:
+        return None
+    request = urllib.request.Request(LATEST[name], headers={"User-Agent": "homebrew-tap"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        tag = response.read(1024).decode().strip()
+    if not re.fullmatch(f"v{VERSION}", tag):
+        raise ValueError(f"Expected a stable version in {LATEST[name]}, got {tag!r}")
+    return tag[1:]
+
+
 def update(name, requested):
     if requested and not re.fullmatch(VERSION, requested):
         raise ValueError("Expected a version such as 0.1.0")
+    requested = requested or latest(name)
     endpoint = f"tags/v{requested}" if requested else "latest"
     repository, binary, targets = PROJECTS[name]
     repo = f"virtualplain/{repository}"
