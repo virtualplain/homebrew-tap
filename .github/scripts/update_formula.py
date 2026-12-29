@@ -13,6 +13,8 @@ PROJECTS = {
     "pplz": ("pplz", "pplz", RUST_TARGETS),
     "straddle": ("straddle-releases", "straddle", ("macos-arm64",)),
 }
+# A formula with its own download address. The others download from GitHub.
+DOWNLOADS = {"straddle": "https://virtualplain.cc/straddle/download"}
 FORMULAE = Path(__file__).resolve().parents[2] / "Formula"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 
@@ -38,6 +40,7 @@ def update(name, requested):
     if requested and version != requested:
         raise ValueError(f"Expected v{requested}, got {tag}")
 
+    downloads = DOWNLOADS.get(name, f"https://github.com/{repo}/releases/download")
     assets = {a["name"]: a.get("digest") for a in release["assets"]}
     path = FORMULAE / f"{name}.rb"
     text = replace_once(path.read_text(), r'^(  version ")[^"]+(?="$)', version)
@@ -46,7 +49,7 @@ def update(name, requested):
         digest = assets.get(filename)
         if not digest or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise ValueError(f"Missing or invalid SHA-256 for {filename}")
-        url = f"https://github.com/{repo}/releases/download/{tag}/{filename}"
+        url = f"{downloads}/{tag}/{filename}"
         template = url.replace(tag, "v#{version}")
         pattern = rf'^(    url "{re.escape(template)}"\n    sha256 ")[^"]+(?="$)'
         text = replace_once(text, pattern, digest.removeprefix("sha256:"))
