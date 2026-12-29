@@ -8,7 +8,7 @@ class Straddle < Formula
   depends_on macos: :sequoia
 
   on_macos do
-    url "https://github.com/virtualplain/straddle-releases/releases/download/v#{version}/straddle-v#{version}-macos-arm64.tar.gz"
+    url "https://virtualplain.cc/straddle/download/v#{version}/straddle-v#{version}-macos-arm64.tar.gz"
     sha256 "579e91eb8682078ceaa870774ff695ce334ab874845e0609db07b49d7875403d"
   end
 
